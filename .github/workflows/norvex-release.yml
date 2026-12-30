@@ -24,6 +24,7 @@ env:
   RUST_VERSION: "1.75"
   LLVM_VERSION: "15.0.6"
   FLUTTER_VERSION: "3.24.5"
+  FLUTTER_SHA256: "b8a7485acd3c6fb23a76b7ac09f89e8d93d62fbff7147c6f5f8c5686d949eeac"
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
 
 jobs:
@@ -110,23 +111,36 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
       - name: Flutter
-        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          architecture: x64
+        # Not subosito/flutter-action, as the original does: it needs unzip, which GitHub's Windows machines no longer have since
+        # December 2026, and without it that action installs nothing and still says it went well.
+        run: |
+          $zip = "$env:RUNNER_TEMP\flutter.zip"
+          $dir = "$env:RUNNER_TEMP\flutter-sdk"
+          curl.exe --fail --silent --show-error --location --retry 5 --output $zip "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_$env:FLUTTER_VERSION-stable.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'flutter.zip could not be downloaded' }
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:FLUTTER_SHA256) { throw 'flutter.zip: SHA-256 mismatch' }
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          & "$env:SystemRoot\System32\tar.exe" -xf $zip -C $dir
+          if ($LASTEXITCODE -ne 0) { throw 'flutter.zip could not be unpacked' }
+          Remove-Item $zip
+          $root = "$dir\flutter"
+          if (-not (Test-Path "$root\bin\flutter.bat")) { throw 'Flutter is not where it should be' }
+          "FLUTTER_ROOT=$root" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "PUB_CACHE=$root\.pub-cache" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "$root\bin", "$root\bin\cache\dart-sdk\bin", "$root\.pub-cache\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: RustDesk's Flutter engine
         run: |
           flutter precache --windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile engine.zip
           if ((Get-FileHash engine.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'engine.zip: SHA-256 mismatch' }
           Expand-Archive -Path engine.zip -DestinationPath engine
-          mv -Force engine/* C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
+          mv -Force engine/* "$env:FLUTTER_ROOT/bin/cache/artifacts/engine/windows-x64-release/"
       - name: Patch Flutter
         shell: bash
         run: |
-          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "$(dirname "$(dirname "$(which flutter)")")"
-          cd "$(dirname "$(dirname "$(which flutter)")")"
+          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "$FLUTTER_ROOT"
+          cd "$FLUTTER_ROOT"
           git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
       - name: Flutter packages
         working-directory: flutter

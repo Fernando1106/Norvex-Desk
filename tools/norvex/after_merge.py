@@ -58,8 +58,10 @@ def main():
     for mine, original in SAME.items():
         if ours.get(mine) != theirs.get(original):
             problems.append(f"norvex-release.yml: {mine} is {ours.get(mine)}, and the original now uses {theirs.get(original)}")
-    # the downloads of the build, by their hash
+    # the downloads of the build, by their hash (Flutter itself is only ours: the original installs it with an action)
     for digest in sorted(set(re.findall(r"\b[0-9a-f]{64}\b", our_text)) - set(re.findall(r"\b[0-9a-f]{64}\b", their_text))):
+        if f'FLUTTER_SHA256: "{digest}"' in our_text:
+            continue
         problems.append(f"norvex-release.yml: the original no longer downloads the file with SHA-256 {digest}")
     for name, needed, what in OURS:
         if needed not in (ROOT / name).read_text(encoding="utf-8"):
