@@ -25,7 +25,6 @@ env:
   LLVM_VERSION: "15.0.6"
   FLUTTER_VERSION: "3.24.5"
   FLUTTER_SHA256: "b8a7485acd3c6fb23a76b7ac09f89e8d93d62fbff7147c6f5f8c5686d949eeac"
-  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
 
 jobs:
   check:
@@ -76,6 +75,10 @@ jobs:
     with:
       use-cache: false
 
+  libraries:
+    needs: check
+    uses: ./.github/workflows/norvex-libraries.yml
+
   privacy-window:
     needs: check
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
@@ -86,8 +89,48 @@ jobs:
       platform: x64
       target_version: Windows10
 
+  # At the same time as the build, on another machine: nothing is published if either of them fails
+  test:
+    needs: [check, bridge, libraries]
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Bridge files
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge-artifact
+          path: ./
+      - name: LLVM
+        uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
+        with:
+          version: ${{ env.LLVM_VERSION }}
+      - name: Rust
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt
+      - name: Native libraries
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: libraries
+          path: C:\norvex-libraries\installed
+      - name: Where they are
+        run: |
+          if (-not (Test-Path C:\norvex-libraries\installed\x64-windows-static\lib\avcodec.lib)) { throw 'the libraries are not where they should be' }
+          'VCPKG_ROOT=C:\norvex-libraries' | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Test
+        shell: bash
+        # What this edition changes: where updates come from, and what is accepted as one
+        run: |
+          FEATURES=$(python3 ./build.py --portable --flutter --skip-portable-pack --hwcodec --vram --print-features)
+          cargo test --locked --release --lib --features "$FEATURES" -- norvex:: common::tests:: updater:: update_metadata::
+
   build:
-    needs: [check, bridge, privacy-window]
+    needs: [check, bridge, libraries, privacy-window]
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -151,28 +194,19 @@ jobs:
           toolchain: ${{ env.RUST_VERSION }}
           targets: x86_64-pc-windows-msvc
           components: rustfmt
-      - name: vcpkg
-        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
-        with:
-          vcpkgDirectory: C:\vcpkg
-          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
-          doNotCache: true
       - name: Native libraries
-        env:
-          VCPKG_BINARY_SOURCES: clear
-          VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
-        shell: bash
-        run: $VCPKG_ROOT/vcpkg install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: libraries
+          path: C:\norvex-libraries\installed
+      - name: Where they are
+        run: |
+          if (-not (Test-Path C:\norvex-libraries\installed\x64-windows-static\lib\avcodec.lib)) { throw 'the libraries are not where they should be' }
+          'VCPKG_ROOT=C:\norvex-libraries' | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Build
         run: |
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Test
-        shell: bash
-        # What this edition changes: where updates come from, and what is accepted as one
-        run: |
-          FEATURES=$(python3 ./build.py --portable --flutter --skip-portable-pack --hwcodec --vram --print-features)
-          cargo test --locked --release --lib --features "$FEATURES" -- norvex:: common::tests:: updater:: update_metadata::
       - name: Collect files
         run: |
           mv ./flutter/build/windows/x64/runner/Release ./norvexdesk
@@ -229,7 +263,7 @@ jobs:
 
   release:
     if: github.ref_type == 'tag'
-    needs: [check, build]
+    needs: [check, build, test]
     runs-on: ubuntu-22.04
     permissions:
       contents: write

@@ -1,0 +1,59 @@
+name: Norvex Desk libraries
+
+# The video and sound libraries (vcpkg.json), which take a quarter of an hour to build and hardly ever change. They are kept in
+# GitHub's cache, and norvex-release.yml takes them from here. If they are not there they are built: slower, and nothing else.
+#
+# It also runs by itself, for two reasons:
+# - what a tag's run saves is only seen by that same tag, so it has to be saved from the norvex branch;
+# - GitHub deletes what nobody has used for 7 days.
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [norvex]
+    paths: ["vcpkg.json", "res/vcpkg/**", "res/vcpkg-triplets/**", ".github/workflows/norvex-libraries.yml"]
+  schedule:
+    - cron: "17 5 */4 * *"
+
+permissions:
+  contents: read
+
+env:
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+
+jobs:
+  libraries:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - name: vcpkg
+        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotCache: true
+      - name: What was kept
+        id: kept
+        uses: ./.github/actions/vcpkg-cache-restore
+        with:
+          name: norvex
+      - name: Native libraries
+        # vcpkg itself decides what can be reused: another compiler or another version of a library, and it builds it again
+        env:
+          VCPKG_BINARY_SOURCES: ${{ steps.kept.outputs.binary-sources }}
+          VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
+        shell: bash
+        run: $VCPKG_ROOT/vcpkg install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"
+      - name: Keep them
+        if: github.ref == 'refs/heads/norvex'
+        uses: ./.github/actions/vcpkg-cache-save
+        with:
+          name: norvex
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: libraries
+          path: C:\vcpkg\installed
+          if-no-files-found: error
+          retention-days: 1

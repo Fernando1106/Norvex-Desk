@@ -649,7 +649,8 @@ class _GeneralState extends State<_General> {
       ));
     }
 
-    if (!bind.isDisableAccount()) {
+    if (!bind.isDisableAccount() &&
+        bind.mainGetBuildinOption(key: 'norvex-hide-notes') != 'Y') {
       children.add(_OptionCheckBox(
         context,
         'note-at-conn-end-tip',

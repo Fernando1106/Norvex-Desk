@@ -54,16 +54,28 @@ pub fn send(tx: crate::server::Sender) {
 
 fn own_picture() -> ResultType<Vec<u8>> {
     #[cfg(windows)]
-    let path = crate::platform::current_wallpaper_path()?;
+    let file = crate::platform::windows::as_session_user(read_wallpaper)?;
     #[cfg(not(windows))]
-    let path = PathBuf::new();
-    if path.as_os_str().is_empty() {
+    let file = Vec::new();
+    if file.is_empty() {
+        return Ok(file);
+    }
+    shrink(&file, MAX_FILE_SIDE)
+}
+
+/// The file on the desktop of the user whose registry is `user`; empty if it is a plain colour.
+#[cfg(windows)]
+fn read_wallpaper(user: winreg::RegKey) -> ResultType<Vec<u8>> {
+    let path: String = user
+        .open_subkey("Control Panel\\Desktop")?
+        .get_value("WallPaper")?;
+    if path.is_empty() {
         return Ok(Vec::new());
     }
     if fs::metadata(&path)?.len() > MAX_FILE {
         return Err(anyhow!("the file is too big"));
     }
-    shrink(&fs::read(&path)?, MAX_FILE_SIDE)
+    Ok(fs::read(&path)?)
 }
 
 /// A small JPEG of the picture, whatever its format was.
@@ -168,6 +180,32 @@ mod tests {
     fn what_is_not_a_small_picture_is_not_accepted_from_outside() {
         assert!(shrink(b"not a picture", 480).is_err());
         assert!(shrink(&png(1920, 1080), 480).is_err());
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn the_service_finds_the_wallpaper_of_the_user() {
+        use crate::platform::windows as platform;
+        use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+
+        let Some(session) = platform::get_current_process_session_id() else {
+            return;
+        };
+        // a machine nobody has signed in to, like a build server, has no desktop to look at
+        if platform::get_user_token(session, true).is_null() {
+            return;
+        }
+        let path = |user: RegKey| -> ResultType<String> {
+            Ok(user
+                .open_subkey("Control Panel\\Desktop")?
+                .get_value("WallPaper")?)
+        };
+        let expected = path(RegKey::predef(HKEY_CURRENT_USER)).unwrap();
+        assert_eq!(platform::impersonating_user_of(session, path).unwrap(), expected);
+        if fs::metadata(&expected).is_ok() {
+            let file = platform::impersonating_user_of(session, read_wallpaper).unwrap();
+            assert!(!shrink(&file, MAX_FILE_SIDE).unwrap().is_empty());
+        }
     }
 
     #[test]

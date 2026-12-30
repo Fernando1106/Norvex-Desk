@@ -11,7 +11,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / ".github" / "workflows"
 # flutter-build.yml runs only when another workflow calls it, and none does: it is what ours is compared with
-KEEP = {"norvex-release.yml", "bridge.yml", "third-party-RustDeskTempTopMostWindow.yml", "flutter-build.yml"}
+KEEP = {"norvex-release.yml", "norvex-libraries.yml", "bridge.yml", "third-party-RustDeskTempTopMostWindow.yml", "flutter-build.yml"}
 SAME = {"RUST_VERSION": "SCITER_RUST_VERSION", "LLVM_VERSION": "LLVM_VERSION", "FLUTTER_VERSION": "FLUTTER_VERSION",
         "VCPKG_COMMIT_ID": "VCPKG_COMMIT_ID"}
 # (file, what it must have, what for)
@@ -55,9 +55,10 @@ def main():
 
     problems = []
     (ours, our_text), (theirs, their_text) = env_of("norvex-release.yml"), env_of("flutter-build.yml")
+    ours.update(env_of("norvex-libraries.yml")[0])
     for mine, original in SAME.items():
         if ours.get(mine) != theirs.get(original):
-            problems.append(f"norvex-release.yml: {mine} is {ours.get(mine)}, and the original now uses {theirs.get(original)}")
+            problems.append(f"norvex-release.yml or norvex-libraries.yml: {mine} is {ours.get(mine)}, and the original now uses {theirs.get(original)}")
     # the downloads of the build, by their hash (Flutter itself is only ours: the original installs it with an action)
     for digest in sorted(set(re.findall(r"\b[0-9a-f]{64}\b", our_text)) - set(re.findall(r"\b[0-9a-f]{64}\b", their_text))):
         if f'FLUTTER_SHA256: "{digest}"' in our_text:

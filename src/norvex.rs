@@ -41,9 +41,12 @@ pub const UPDATE_INTERVAL: Duration = Duration::from_secs(60 * 60 * 2);
 pub const SERVER: &str = "";
 pub const SERVER_KEY: &str = "";
 
-/// Accounts, and what needs one: the address book, the accessible devices and the notes of a connection. Off while there is no
-/// server of our own to sign in to: the original's sign-in would send people to RustDesk's.
-pub const ACCOUNTS: bool = false;
+/// Accounts. RustDesk's public servers refuse a connection from someone who has not signed in; with a server of our own they are not
+/// needed.
+pub const ACCOUNTS: bool = SERVER.is_empty();
+
+/// What an account keeps on its server: the address book, the accessible devices and the notes of a connection.
+pub const ADDRESS_BOOK: bool = false;
 
 /// To be called before anything reads the configuration, whose folder is named after the app.
 pub fn apply() {
@@ -60,6 +63,27 @@ pub fn apply() {
             .write()
             .unwrap()
             .insert("disable-account".to_owned(), "Y".to_owned());
+    }
+    if !ADDRESS_BOOK {
+        config::HARD_SETTINGS
+            .write()
+            .unwrap()
+            .insert("disable-ab".to_owned(), "Y".to_owned());
+        config::OVERWRITE_LOCAL_SETTINGS
+            .write()
+            .unwrap()
+            .insert("disable-group-panel".to_owned(), "Y".to_owned());
+        config::BUILTIN_SETTINGS
+            .write()
+            .unwrap()
+            .insert("norvex-hide-notes".to_owned(), "Y".to_owned());
+    }
+    if SERVER.is_empty() {
+        // The public servers only take Google, GitHub and Microsoft: asking for a name and a password would lead nowhere
+        config::BUILTIN_SETTINGS.write().unwrap().insert(
+            "hide-account-password-login".to_owned(),
+            "Y".to_owned(),
+        );
     }
 }
 

@@ -4336,16 +4336,46 @@ impl WallPaperRemover {
     }
 }
 
-/// The picture on the desktop of the user of this session; empty if it is a plain colour.
-pub fn current_wallpaper_path() -> ResultType<PathBuf> {
-    let (root, prefix) = if is_root() {
-        let sid = get_current_process_session_id().ok_or(anyhow!("failed to get sid"))?;
-        (RegKey::predef(HKEY_USERS), format!("{}\\", sid))
-    } else {
-        (RegKey::predef(HKEY_CURRENT_USER), String::new())
+/// Runs `f` with the rights of the user of this session and the root of that user's registry. The installed program answers from
+/// the service, as SYSTEM, whose own desktop and registry are others.
+pub fn as_session_user<T>(f: impl FnOnce(RegKey) -> ResultType<T>) -> ResultType<T> {
+    if !is_root() {
+        return f(RegKey::predef(HKEY_CURRENT_USER));
+    }
+    let session = get_current_process_session_id().ok_or(anyhow!("failed to get the session"))?;
+    impersonating_user_of(session, f)
+}
+
+pub(crate) fn impersonating_user_of<T>(
+    session: u32,
+    f: impl FnOnce(RegKey) -> ResultType<T>,
+) -> ResultType<T> {
+    use windows::{
+        core::Owned,
+        Win32::{
+            Security::{ImpersonateLoggedOnUser, RevertToSelf},
+            System::Registry::{RegOpenCurrentUser, HKEY},
+        },
     };
-    let desktop = root.open_subkey_with_flags(format!("{prefix}Control Panel\\Desktop"), KEY_READ)?;
-    Ok(PathBuf::from(desktop.get_value::<String, _>("WallPaper")?))
+
+    struct Impersonating;
+    impl Drop for Impersonating {
+        fn drop(&mut self) {
+            allow_err!(unsafe { RevertToSelf() });
+        }
+    }
+
+    let token = get_user_token(session, true);
+    if token.is_null() {
+        bail!("no user in session {session}");
+    }
+    let token = unsafe { Owned::new(WinHANDLE(token as _)) };
+    unsafe { ImpersonateLoggedOnUser(*token)? };
+    let _impersonating = Impersonating;
+    // Not HKEY_CURRENT_USER: a process keeps the one it opened first, whoever it is impersonating
+    let mut root = HKEY::default();
+    unsafe { RegOpenCurrentUser(KEY_READ, &mut root).ok()? };
+    f(RegKey::predef(root.0 as _))
 }
 
 impl Drop for WallPaperRemover {

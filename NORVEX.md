@@ -19,8 +19,9 @@ Lo propio está en `src/norvex.rs`, `src/norvex/` y `flutter/lib/norvex/`; el re
 - **Versión propia** (`norvex::VERSION`), que sale de la etiqueta. `crate::VERSION` sigue siendo la del original: es la que se dice al
   otro equipo para saber qué funciones tienen los dos.
 - **Servidor**: los públicos de RustDesk. Para usar uno propio se rellenan `SERVER` y `SERVER_KEY` en `src/norvex.rs`.
-- **Cuenta**: oculta, con la libreta de direcciones, los dispositivos accesibles y las notas de una conexión, porque iniciaría sesión
-  en el servidor de RustDesk. Vuelve con `ACCOUNTS` en `src/norvex.rs`.
+- **Cuenta**: visible mientras se usen los servidores públicos, que rechazan la conexión de quien no ha iniciado sesión (solo el que
+  controla). Es una cuenta de RustDesk y se entra con Google, GitHub o Microsoft. Con servidor propio se oculta sola. La libreta de
+  direcciones, los dispositivos accesibles y las notas de una conexión siguen ocultos: `ADDRESS_BOOK` en `src/norvex.rs`.
 - **Aspecto**: lo nuestro está en `flutter/lib/norvex/` (`style.dart` los colores que el tema no tiene, `home.dart` la ventana
   principal, `peers.dart` las pestañas y las tarjetas de equipos, `settings.dart` Ajustes, `toolbar.dart` la barra de una
   conexión); los colores base, en `MyTheme` (`flutter/lib/common.dart`). La
@@ -84,13 +85,18 @@ Las copias **instaladas** la reciben solas: miran al poco de arrancar y después
 conexión abierta. Se puede apagar en Ajustes. Las portables solo avisan. **No repartas un programa compilado a mano: no se
 actualizaría nunca.**
 
+Las librerías de vídeo y sonido se guardan compiladas en la caché de GitHub, porque casi nunca cambian. De eso se encarga
+`.github/workflows/norvex-libraries.yml` (*Norvex Desk libraries*), que se lanza solo: al subir a `norvex` un cambio que las afecte y
+cada cuatro días, porque GitHub borra lo que no se usa en siete. Si no están guardadas, la publicación las compila y tarda más, pero
+sale igual. Los tests van en otra máquina a la vez que la compilación; si falla cualquiera de las dos, no se publica nada.
+
 El texto con los enlaces de descarga que sale en cada versión está en `.github/release-notes.md`. Los instaladores no llevan firma
 digital y Windows avisa de "editor desconocido".
 
 ## Compilar a mano
 
 Hacen falta las Build Tools de Visual Studio, Rust 1.75, Flutter 3.24.5, LLVM 15.0.6, vcpkg y el generador `flutter_rust_bridge_codegen`
-1.80.1: las versiones exactas y los pasos son los de `.github/workflows/norvex-release.yml` y `bridge.yml`. Flutter necesita además el
+1.80.1: las versiones exactas y los pasos son los de `norvex-release.yml`, `norvex-libraries.yml` y `bridge.yml`, en `.github/workflows`. Flutter necesita además el
 *Modo de desarrollador* de Windows (Configuración > Sistema > Para programadores).
 
 ## Traer mejoras del original
