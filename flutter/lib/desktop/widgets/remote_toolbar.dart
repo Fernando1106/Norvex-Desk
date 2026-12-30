@@ -20,6 +20,8 @@ import 'package:window_size/window_size.dart' as window_size;
 import '../../common.dart';
 import '../../models/model.dart';
 import '../../models/platform_model.dart';
+import '../../norvex/style.dart';
+import '../../norvex/toolbar.dart';
 import '../../common/shared_state.dart';
 import './popup_menu.dart';
 import './kb_layout_type_chooser.dart';
@@ -162,7 +164,7 @@ Alignment _alignmentForEdge(_ToolbarEdge edge, double fraction) {
 // The drag handle hangs off the side of the toolbar facing away from the
 // docked edge, so the icons themselves sit flush against that edge.
 BorderRadius _collapseHandleBorderRadius(_ToolbarEdge edge) {
-  const r = Radius.circular(5);
+  const r = Radius.circular(10);
   switch (edge) {
     case _ToolbarEdge.top:
       return const BorderRadius.vertical(bottom: r);
@@ -325,13 +327,13 @@ class ToolbarState {
 }
 
 class _ToolbarTheme {
-  static const Color blueColor = MyTheme.button;
-  static const Color hoverBlueColor = MyTheme.accent;
-  static Color inactiveColor = Colors.grey[800]!;
-  static Color hoverInactiveColor = Colors.grey[850]!;
+  static const Color blueColor = MyTheme.accent;
+  static const Color hoverBlueColor = Color(0xFF4A88FF);
+  static const Color inactiveColor = Color(0xFF3F465C);
+  static const Color hoverInactiveColor = Color(0xFF525A73);
 
-  static const Color redColor = Colors.redAccent;
-  static const Color hoverRedColor = Colors.red;
+  static const Color redColor = Color(0xFFE5484D);
+  static const Color hoverRedColor = Color(0xFFF26B6F);
   // kMinInteractiveDimension
   static const double height = 20.0;
   static const double dividerHeight = 12.0;
@@ -339,24 +341,28 @@ class _ToolbarTheme {
   static const double buttonSize = 32;
   static const double buttonHMargin = 2;
   static const double buttonVMargin = 6;
-  static const double iconRadius = 8;
-  static const double elevation = 3;
+  static const double iconRadius = 10;
+  static const double elevation = 6;
 
   static double dividerSpaceToAction = isWindows ? 8 : 14;
 
-  static double menuBorderRadius = isWindows ? 5.0 : 7.0;
+  static double menuBorderRadius = 14.0;
   static EdgeInsets menuPadding = isWindows
-      ? EdgeInsets.fromLTRB(4, 12, 4, 12)
+      ? EdgeInsets.fromLTRB(6, 14, 6, 14)
       : EdgeInsets.fromLTRB(6, 14, 6, 14);
-  static const double menuButtonBorderRadius = 3.0;
+  static const double menuButtonBorderRadius = 8.0;
 
   static Color borderColor(BuildContext context) =>
-      MyTheme.color(context).border3 ?? MyTheme.border;
+      NorvexColors.line(context);
 
   static Color? dividerColor(BuildContext context) =>
-      MyTheme.color(context).divider;
+      NorvexColors.line(context);
 
   static MenuStyle defaultMenuStyle(BuildContext context) => MenuStyle(
+        backgroundColor:
+            MaterialStatePropertyAll(NorvexToolbar.surface(context)),
+        surfaceTintColor: const MaterialStatePropertyAll(Colors.transparent),
+        shadowColor: const MaterialStatePropertyAll(Colors.black),
         side: MaterialStateProperty.all(BorderSide(
           width: 1,
           color: borderColor(context),
@@ -742,7 +748,7 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
 
   Widget _buildDragPreview(BuildContext context, _ToolbarEdge edge,
       double fraction, Size? measured) {
-    final color = Theme.of(context).colorScheme.primary;
+    const color = MyTheme.accent;
     // Use the measured live toolbar size so collapsed vs expanded looks
     // right. The current orientation may differ from the preview orientation
     // (e.g. dragging a top-docked toolbar toward the left edge), so swap the
@@ -755,7 +761,7 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
         height: previewSize.height,
         decoration: BoxDecoration(
           color: color.withOpacity(0.10),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(NorvexToolbar.radius),
           border: Border.all(color: color.withOpacity(0.55), width: 1.5),
         ),
       ),
@@ -773,7 +779,7 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
         offstage: _dragging.isTrue,
         child: Material(
           elevation: _ToolbarTheme.elevation,
-          shadowColor: MyTheme.color(context).shadow,
+          shadowColor: Colors.black,
           borderRadius: borderRadius,
           child: _DraggableShowHide(
             id: widget.id,
@@ -856,25 +862,23 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
       toolbarItems.add(_VoiceCallMenu(id: widget.id, ffi: widget.ffi));
     }
     if (!isWeb) toolbarItems.add(_RecordMenu());
+    toolbarItems.add(NorvexToolbarSeparator(isHorizontal: isHorizontal));
     toolbarItems.add(_CloseMenu(id: widget.id, ffi: widget.ffi));
-    final toolbarBorderRadius = BorderRadius.all(Radius.circular(4.0));
+    final toolbarBorderRadius =
+        BorderRadius.all(Radius.circular(NorvexToolbar.radius));
     // innerAxis: how the toolbar icons themselves flow.
     // outerAxis: how the toolbar block and the handle stack against each other
     // (perpendicular to the dock edge, so the handle hangs off the interior face).
     final innerAxis = isHorizontal ? Axis.horizontal : Axis.vertical;
     final outerAxis = isHorizontal ? Axis.vertical : Axis.horizontal;
     final spacer = isHorizontal
-        ? SizedBox(width: _ToolbarTheme.buttonHMargin * 2)
-        : SizedBox(height: _ToolbarTheme.buttonHMargin * 2);
+        ? SizedBox(width: _ToolbarTheme.buttonHMargin * 3)
+        : SizedBox(height: _ToolbarTheme.buttonHMargin * 3);
     final toolbarMaterial = Material(
       elevation: _ToolbarTheme.elevation,
-      shadowColor: MyTheme.color(context).shadow,
+      shadowColor: Colors.black,
       borderRadius: toolbarBorderRadius,
-      color: Theme.of(context)
-          .menuBarTheme
-          .style
-          ?.backgroundColor
-          ?.resolve(MaterialState.values.toSet()),
+      color: NorvexToolbar.surface(context),
       child: SingleChildScrollView(
         scrollDirection: innerAxis,
         child: Theme(
@@ -901,10 +905,18 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     final children = (edge == _ToolbarEdge.top || edge == _ToolbarEdge.left)
         ? [toolbarMaterial, handle]
         : [handle, toolbarMaterial];
-    return Flex(
-      direction: outerAxis,
-      mainAxisSize: MainAxisSize.min,
-      children: children,
+    return Padding(
+      padding: EdgeInsets.only(
+        top: edge == _ToolbarEdge.top ? NorvexToolbar.gap : 0,
+        right: edge == _ToolbarEdge.right ? NorvexToolbar.gap : 0,
+        bottom: edge == _ToolbarEdge.bottom ? NorvexToolbar.gap : 0,
+        left: edge == _ToolbarEdge.left ? NorvexToolbar.gap : 0,
+      ),
+      child: Flex(
+        direction: outerAxis,
+        mainAxisSize: MainAxisSize.min,
+        children: children,
+      ),
     );
   }
 
@@ -912,15 +924,20 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     return Theme.of(context).copyWith(
       menuButtonTheme: MenuButtonThemeData(
         style: ButtonStyle(
-          minimumSize: MaterialStatePropertyAll(Size(64, 32)),
+          minimumSize: MaterialStatePropertyAll(Size(64, 37)),
           textStyle: MaterialStatePropertyAll(
-            TextStyle(fontWeight: FontWeight.normal),
+            TextStyle(
+                fontFamily: kNorvexFont,
+                fontSize: 14,
+                fontWeight: FontWeight.normal),
           ),
           shape: MaterialStatePropertyAll(RoundedRectangleBorder(
               borderRadius:
                   BorderRadius.circular(_ToolbarTheme.menuButtonBorderRadius))),
         ),
       ),
+      colorScheme:
+          Theme.of(context).colorScheme.copyWith(primary: MyTheme.accent),
       dividerTheme: DividerThemeData(
         space: _ToolbarTheme.dividerSpaceToAction,
         color: _ToolbarTheme.dividerColor(context),
@@ -930,9 +947,9 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
         padding: MaterialStatePropertyAll(EdgeInsets.zero),
         elevation: MaterialStatePropertyAll(0),
         shape: MaterialStatePropertyAll(BeveledRectangleBorder()),
-      ).copyWith(
-              backgroundColor:
-                  Theme.of(context).menuBarTheme.style?.backgroundColor)),
+        // The bar draws the surface: a square one here would cover its corners.
+        backgroundColor: MaterialStatePropertyAll(Colors.transparent),
+      )),
     );
   }
 }
@@ -949,10 +966,10 @@ class _PinMenu extends StatelessWidget {
         tooltip: state.pin ? 'Unpin Toolbar' : 'Pin Toolbar',
         onPressed: state.switchPin,
         color:
-            state.pin ? _ToolbarTheme.blueColor : _ToolbarTheme.inactiveColor,
+            state.pin ? _ToolbarTheme.blueColor : NorvexToolbar.plain,
         hoverColor: state.pin
             ? _ToolbarTheme.hoverBlueColor
-            : _ToolbarTheme.hoverInactiveColor,
+            : NorvexToolbar.hoverPlain,
       ),
     );
   }
@@ -972,10 +989,10 @@ class _MobileActionMenu extends StatelessWidget {
               !ffi.dialogManager.mobileActionsOverlayVisible.value),
           color: ffi.dialogManager.mobileActionsOverlayVisible.isTrue
               ? _ToolbarTheme.blueColor
-              : _ToolbarTheme.inactiveColor,
+              : NorvexToolbar.plain,
           hoverColor: ffi.dialogManager.mobileActionsOverlayVisible.isTrue
               ? _ToolbarTheme.hoverBlueColor
-              : _ToolbarTheme.hoverInactiveColor,
+              : NorvexToolbar.hoverPlain,
         ));
   }
 }
@@ -1028,8 +1045,8 @@ class _MainMonitorSwitchButton extends StatelessWidget {
 
       return _IconMenuButton(
         tooltip: cycle.tooltip,
-        color: _ToolbarTheme.blueColor,
-        hoverColor: _ToolbarTheme.hoverBlueColor,
+        color: NorvexToolbar.plain,
+        hoverColor: NorvexToolbar.hoverPlain,
         onPressed: cycle.next,
         icon: SizedBox(
           width: _ToolbarTheme.buttonSize,
@@ -1039,16 +1056,17 @@ class _MainMonitorSwitchButton extends StatelessWidget {
             children: [
               SvgPicture.asset(
                 'assets/display_switcher.svg',
-                colorFilter:
-                    const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                colorFilter: ColorFilter.mode(
+                    NorvexToolbar.icon(context, NorvexToolbar.plain),
+                    BlendMode.srcIn),
                 width: _ToolbarTheme.buttonSize,
                 height: _ToolbarTheme.buttonSize,
               ),
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.black,
+                style: TextStyle(
+                  color: NorvexToolbar.surface(context),
                   fontSize: 11,
                   height: 1,
                   fontWeight: FontWeight.bold,
@@ -1097,15 +1115,15 @@ class _MonitorMenu extends StatelessWidget {
   Widget buildMonitorMenu(BuildContext context) {
     final width = SimpleWrapper<double>(0);
     final monitorsIcon =
-        globalMonitorsWidget(width, Colors.white, Colors.black38);
+        globalMonitorsWidget(width, Colors.white, _ToolbarTheme.blueColor);
     return _IconSubmenuButton(
         tooltip: 'Select Monitor',
         icon: monitorsIcon,
         ffi: ffi,
         width: width.value,
-        color: _ToolbarTheme.blueColor,
-        hoverColor: _ToolbarTheme.hoverBlueColor,
-        menuStyle: MenuStyle(
+        color: NorvexToolbar.plain,
+        hoverColor: NorvexToolbar.hoverPlain,
+        menuStyle: _ToolbarTheme.defaultMenuStyle(context).copyWith(
             padding:
                 MaterialStatePropertyAll(EdgeInsets.symmetric(horizontal: 6))),
         menuChildrenGetter: (_) => [buildMonitorSubmenuWidget(context)]);
@@ -1317,8 +1335,8 @@ class _ControlMenu extends StatelessWidget {
     return _IconSubmenuButton(
         tooltip: 'Control Actions',
         svg: "assets/actions.svg",
-        color: _ToolbarTheme.blueColor,
-        hoverColor: _ToolbarTheme.hoverBlueColor,
+        color: NorvexToolbar.plain,
+        hoverColor: NorvexToolbar.hoverPlain,
         ffi: ffi,
         menuChildrenGetter: (_) => toolbarControls(context, id, ffi).map((e) {
               if (e.divider) {
@@ -1821,8 +1839,8 @@ class _DisplayMenuState extends State<_DisplayMenu> {
       tooltip: 'Display Settings',
       svg: "assets/display.svg",
       ffi: widget.ffi,
-      color: _ToolbarTheme.blueColor,
-      hoverColor: _ToolbarTheme.hoverBlueColor,
+      color: NorvexToolbar.plain,
+      hoverColor: NorvexToolbar.hoverPlain,
       menuChildrenGetter: menuChildrenGetter,
     );
   }
@@ -2582,8 +2600,8 @@ class _KeyboardMenu extends StatelessWidget {
         tooltip: 'Keyboard Settings',
         svg: "assets/keyboard_mouse.svg",
         ffi: ffi,
-        color: _ToolbarTheme.blueColor,
-        hoverColor: _ToolbarTheme.hoverBlueColor,
+        color: NorvexToolbar.plain,
+        hoverColor: NorvexToolbar.hoverPlain,
         menuChildrenGetter: (_) => [
               keyboardMode(),
               localKeyboardType(),
@@ -2850,8 +2868,8 @@ class _ChatMenuState extends State<_ChatMenu> {
           key: chatButtonKey,
           svg: 'assets/chat.svg',
           ffi: widget.ffi,
-          color: _ToolbarTheme.blueColor,
-          hoverColor: _ToolbarTheme.hoverBlueColor,
+          color: NorvexToolbar.plain,
+          hoverColor: NorvexToolbar.hoverPlain,
           menuChildrenGetter: (_) => [textChat(), voiceCall()]);
     }
   }
@@ -2862,8 +2880,8 @@ class _ChatMenuState extends State<_ChatMenu> {
       tooltip: 'Text chat',
       key: chatButtonKey,
       onPressed: _textChatOnPressed,
-      color: _ToolbarTheme.blueColor,
-      hoverColor: _ToolbarTheme.hoverBlueColor,
+      color: NorvexToolbar.plain,
+      hoverColor: NorvexToolbar.hoverPlain,
     );
   }
 
@@ -2997,10 +3015,10 @@ class _RecordMenu extends StatelessWidget {
       onPressed: () => recordingModel.toggle(),
       color: recordingModel.start
           ? _ToolbarTheme.redColor
-          : _ToolbarTheme.blueColor,
+          : NorvexToolbar.plain,
       hoverColor: recordingModel.start
           ? _ToolbarTheme.hoverRedColor
-          : _ToolbarTheme.hoverBlueColor,
+          : NorvexToolbar.hoverPlain,
     );
   }
 }
@@ -3066,7 +3084,8 @@ class _IconMenuButtonState extends State<_IconMenuButton> {
     final icon = widget.icon ??
         SvgPicture.asset(
           widget.assetName!,
-          colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn),
+          colorFilter: ColorFilter.mode(
+              NorvexToolbar.icon(context, widget.color), BlendMode.srcIn),
           width: _ToolbarTheme.buttonSize,
           height: _ToolbarTheme.buttonSize,
         );
@@ -3151,7 +3170,8 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
     final icon = widget.icon ??
         SvgPicture.asset(
           widget.svg!,
-          colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn),
+          colorFilter: ColorFilter.mode(
+              NorvexToolbar.icon(context, widget.color), BlendMode.srcIn),
           width: _ToolbarTheme.buttonSize,
           height: _ToolbarTheme.buttonSize,
         );
@@ -3162,6 +3182,7 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
             menuStyle:
                 widget.menuStyle ?? _ToolbarTheme.defaultMenuStyle(context),
             style: _ToolbarTheme.defaultMenuButtonStyle,
+            alignmentOffset: NorvexToolbar.menuOffset,
             onHover: (value) => setState(() {
                   hover = value;
                 }),
@@ -3565,6 +3586,7 @@ class _DraggableShowHideState extends State<_DraggableShowHide> {
     final ButtonStyle buttonStyle = ButtonStyle(
       minimumSize: MaterialStateProperty.all(const Size(0, 0)),
       padding: MaterialStateProperty.all(EdgeInsets.zero),
+      foregroundColor: MaterialStatePropertyAll(NorvexColors.soft(context)),
     );
     final isFullscreen = stateGlobal.fullscreen;
     const double iconSize = 20;
@@ -3662,11 +3684,7 @@ class _DraggableShowHideState extends State<_DraggableShowHide> {
       data: TextButtonThemeData(style: buttonStyle),
       child: Container(
         decoration: BoxDecoration(
-          color: Theme.of(context)
-              .menuBarTheme
-              .style
-              ?.backgroundColor
-              ?.resolve(MaterialState.values.toSet()),
+          color: NorvexToolbar.surface(context),
           border: Border.all(
             color: _ToolbarTheme.borderColor(context),
             width: 1,
@@ -3676,7 +3694,12 @@ class _DraggableShowHideState extends State<_DraggableShowHide> {
         child: SizedBox(
           height: widget.isHorizontal ? 20 : null,
           width: widget.isHorizontal ? null : 20,
-          child: child,
+          child: Padding(
+            padding: widget.isHorizontal
+                ? const EdgeInsets.symmetric(horizontal: 6)
+                : const EdgeInsets.symmetric(vertical: 6),
+            child: child,
+          ),
         ),
       ),
     );

@@ -93,14 +93,15 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
   Widget build(BuildContext context) {
     final tabWidget = Container(
         child: Scaffold(
-            backgroundColor: Theme.of(context).colorScheme.background,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             body: DesktopTab(
               controller: tabController,
+              showTitle: true,
               tail: Offstage(
                 offstage: bind.isIncomingOnly() || bind.isDisableSettings(),
                 child: ActionIcon(
                   message: 'Settings',
-                  icon: IconFont.menu,
+                  icon: Icons.settings_outlined,
                   onTap: DesktopTabPage.onAddSetting,
                   isClose: false,
                 ),

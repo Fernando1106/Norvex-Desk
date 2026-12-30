@@ -3,7 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:flutter_hbb/norvex/update.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -43,7 +45,7 @@ Future<void> handleUpdate(String releasePageUrl) async {
   gFFI.dialogManager.dismissAll();
   gFFI.dialogManager.show((setState, close, context) {
     return CustomAlertDialog(
-        title: Text(translate('Downloading {$appName}')),
+        title: Text(translate('Downloading {$kNorvexDisplayName}')),
         content: UpdateProgress(
                 releasePageUrl, verifiedDownloadUrl, downloadId, onCanceled)
             .marginSymmetric(horizontal: 8)
@@ -86,7 +88,7 @@ Future<void> _showVerifyingUpdate() async {
   await gFFI.dialogManager.show<void>(
     (setState, close, context) => CustomAlertDialog(
       title: Text(translate('Preparing for installation ...')),
-      content: const LinearProgressIndicator(),
+      content: NorvexUpdateStatus(version: bind.mainGetNewVersion()),
       actions: [
         dialogButton('Close', onPressed: close, isOutline: true),
       ],
@@ -267,8 +269,8 @@ class UpdateProgressState extends State<UpdateProgress> {
     msgBox(
       gFFI.sessionId,
       'custom-nocancel',
-      '{$appName} Update',
-      '{$appName}-to-update-tip',
+      '{$kNorvexDisplayName} Update',
+      '{$kNorvexDisplayName}-to-update-tip',
       '',
       gFFI.dialogManager,
       onSubmit: () async {
@@ -290,15 +292,10 @@ class UpdateProgressState extends State<UpdateProgress> {
 
   @override
   Widget build(BuildContext context) {
-    getValue() => _totalSize == null
-        ? 0.0
-        : (_totalSize == 0 ? 1.0 : _downloadedSize / _totalSize!);
-    return LinearProgressIndicator(
-      value: getValue(),
-      minHeight: 20,
-      borderRadius: BorderRadius.circular(5),
-      backgroundColor: Colors.grey[300],
-      valueColor: const AlwaysStoppedAnimation<Color>(Colors.blue),
+    return NorvexUpdateStatus(
+      version: bind.mainGetNewVersion(),
+      downloaded: _downloadedSize,
+      total: _totalSize,
     );
   }
 }

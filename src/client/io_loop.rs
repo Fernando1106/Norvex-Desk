@@ -104,6 +104,8 @@ pub struct Remote<T: InvokeUiSession> {
     sent_close_reason: bool,
     cursor_dedupe: CursorDedupe,
     trusted_device: crate::trusted_devices::client::Session,
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    norvex_wallpaper_requested: bool,
 }
 
 #[derive(Default)]
@@ -158,6 +160,8 @@ impl<T: InvokeUiSession> Remote<T> {
             sent_close_reason: false,
             cursor_dedupe: Default::default(),
             trusted_device: Default::default(),
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            norvex_wallpaper_requested: false,
         }
     }
 
@@ -1793,6 +1797,11 @@ impl<T: InvokeUiSession> Remote<T> {
                         self.handler.handle_peer_info(pi);
                         #[cfg(all(target_os = "windows", not(feature = "flutter")))]
                         self.check_clipboard_file_context();
+                        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                        if self.handler.is_default() {
+                            self.norvex_wallpaper_requested = true;
+                            allow_err!(peer.send(&crate::norvex::wallpaper::request()).await);
+                        }
                         if self.handler.is_default() {
                             // Startup notifications must see the current sessions' clipboard requirements.
                             #[cfg(feature = "flutter")]
@@ -2492,6 +2501,13 @@ impl<T: InvokeUiSession> Remote<T> {
                     Some(misc::Union::SupportedEncoding(e)) => {
                         log::info!("update supported encoding:{:?}", e);
                         self.handler.lc.write().unwrap().supported_encoding = e;
+                    }
+                    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                    Some(misc::Union::NorvexWallpaper(picture)) => {
+                        if std::mem::take(&mut self.norvex_wallpaper_requested) {
+                            let id = self.handler.lc.read().unwrap().id.clone();
+                            crate::norvex::wallpaper::receive(id, picture);
+                        }
                     }
                     Some(misc::Union::FollowCurrentDisplay(d_idx)) => {
                         self.handler.set_current_display(d_idx);

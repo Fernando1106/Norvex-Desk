@@ -1682,7 +1682,7 @@ pub fn install_me(options: &str, path: String, silent: bool, debug: bool) -> Res
     let mut version_major = "0";
     let mut version_minor = "0";
     let mut version_build = "0";
-    let versions: Vec<&str> = crate::VERSION.split(".").collect();
+    let versions: Vec<&str> = crate::norvex::VERSION.split(".").collect();
     if versions.len() > 0 {
         version_major = versions[0];
     }
@@ -1844,7 +1844,7 @@ copy /Y \"{tmp_path}\\Uninstall {app_name}.lnk\" \"{path}\\\"
     ",
         display_icon = shortcut_icon_location.as_deref().unwrap_or(exe.as_str()),
         nested_exe = escape_nested_cmd_ampersands(&exe),
-        version = crate::VERSION.replace("-", "."),
+        version = crate::norvex::VERSION.replace("-", "."),
         build_date = crate::BUILD_DATE,
         sleep = if debug { "timeout 300" } else { "" },
         dels = if debug { "" } else { &dels },
@@ -3589,7 +3589,7 @@ pub fn update_me(debug: bool) -> ResultType<()> {
     let mut version_major = "0";
     let mut version_minor = "0";
     let mut version_build = "0";
-    let versions: Vec<&str> = crate::VERSION.split(".").collect();
+    let versions: Vec<&str> = crate::norvex::VERSION.split(".").collect();
     if versions.len() > 0 {
         version_major = versions[0];
     }
@@ -3599,7 +3599,7 @@ pub fn update_me(debug: bool) -> ResultType<()> {
     if versions.len() > 2 {
         version_build = versions[2];
     }
-    let version = crate::VERSION.replace("-", ".");
+    let version = crate::norvex::VERSION.replace("-", ".");
     let size = get_directory_size_kb(&path);
     let build_date = crate::BUILD_DATE;
     // Use the icon in the previous installation directory if possible.
@@ -3661,6 +3661,7 @@ reg add {subkey} /f /v EstimatedSize /t REG_DWORD /d {size}
     };
 
     let filter = format!(" /FI \"PID ne {}\"", get_current_pid());
+    let filter = filter + &crate::norvex::update_splash::taskkill_filter();
     let restore_service_cmd = if is_service_running {
         format!("sc start {}", &app_name)
     } else {
@@ -4333,6 +4334,18 @@ impl WallPaperRemover {
     fn set_wallpaper(path: Option<String>) -> ResultType<()> {
         wallpaper::set_from_path(&path.unwrap_or_default()).map_err(|e| anyhow!(e.to_string()))
     }
+}
+
+/// The picture on the desktop of the user of this session; empty if it is a plain colour.
+pub fn current_wallpaper_path() -> ResultType<PathBuf> {
+    let (root, prefix) = if is_root() {
+        let sid = get_current_process_session_id().ok_or(anyhow!("failed to get sid"))?;
+        (RegKey::predef(HKEY_USERS), format!("{}\\", sid))
+    } else {
+        (RegKey::predef(HKEY_CURRENT_USER), String::new())
+    };
+    let desktop = root.open_subkey_with_flags(format!("{prefix}Control Panel\\Desktop"), KEY_READ)?;
+    Ok(PathBuf::from(desktop.get_value::<String, _>("WallPaper")?))
 }
 
 impl Drop for WallPaperRemover {

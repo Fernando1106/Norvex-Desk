@@ -445,6 +445,8 @@ pub struct Connection<'a> {
     server_audit_file: String,
     controlled_context: Option<ControlledContext>,
     lr: LoginRequest,
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    norvex_wallpaper_answered: bool,
     // Authentication retries may update credentials, but not the requested session scope.
     // A digest, so no peer-controlled strings are retained.
     login_scope: Option<[u8; 32]>,
@@ -678,6 +680,8 @@ impl Connection<'_> {
             server_audit_file: "".to_owned(),
             controlled_context,
             lr: Default::default(),
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            norvex_wallpaper_answered: false,
             login_scope: None,
             peer_argb: 0u32,
             session_last_recv_time: None,
@@ -2467,6 +2471,22 @@ impl Connection<'_> {
         }
     }
 
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    fn answer_norvex_wallpaper(&mut self) {
+        // While a session keeps the wallpaper off there is nothing to read: the other side keeps the picture it had.
+        #[cfg(any(target_os = "windows", target_os = "linux"))]
+        if WALLPAPER_REMOVER.lock().unwrap().is_some() {
+            return;
+        }
+        if !self.is_authed_remote_conn() || self.norvex_wallpaper_answered {
+            return;
+        }
+        if let Some(tx) = self.inner.tx.clone() {
+            self.norvex_wallpaper_answered = true;
+            crate::norvex::wallpaper::send(tx);
+        }
+    }
+
     fn peer_keyboard_enabled(&self) -> bool {
         self.keyboard && !self.disable_keyboard
     }
@@ -4236,6 +4256,10 @@ impl Connection<'_> {
                                 self.send((*msg).clone()).await;
                             }
                         }
+                    }
+                    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                    Some(misc::Union::NorvexWallpaperRequest(_)) => {
+                        self.answer_norvex_wallpaper();
                     }
                     _ => {}
                 },

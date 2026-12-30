@@ -21,6 +21,8 @@ class _OutgoingClient extends Fake implements RustdeskImpl {
   @override
   String mainGetLocalOption({required String key, dynamic hint}) => '';
   @override
+  String mainGetBuildinOption({required String key, dynamic hint}) => '';
+  @override
   String getLocalFlutterOption({required String k, dynamic hint}) =>
       k == kOptionPeerTabVisible ? '[false,false,false,false,false]' : '';
   @override

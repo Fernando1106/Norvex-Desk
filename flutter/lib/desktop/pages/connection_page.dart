@@ -9,6 +9,8 @@ import 'package:flutter_hbb/common/widgets/connection_page_title.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/widgets/popup_menu.dart';
 import 'package:flutter_hbb/models/state_model.dart';
+import 'package:flutter_hbb/norvex/home.dart';
+import 'package:flutter_hbb/norvex/style.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:window_manager/window_manager.dart';
@@ -22,10 +24,14 @@ import '../../models/platform_model.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
 
 class OnlineStatusWidget extends StatefulWidget {
-  const OnlineStatusWidget({Key? key, this.onSvcStatusChanged})
+  const OnlineStatusWidget(
+      {Key? key, this.onSvcStatusChanged, this.stacked = false})
       : super(key: key);
 
   final VoidCallback? onSvcStatusChanged;
+
+  /// For a narrow column: what can be done goes under the status.
+  final bool stacked;
 
   @override
   State<OnlineStatusWidget> createState() => _OnlineStatusWidgetState();
@@ -38,7 +44,8 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
   Timer? _updateTimer;
 
   double get em => 14.0;
-  double? get height => bind.isIncomingOnly() ? null : em * 3;
+  bool get isStacked => widget.stacked || bind.isIncomingOnly();
+  double? get height => isStacked ? null : em * 3;
 
   void onUsePublicServerGuide() {
     const url = "https://rustdesk.com/pricing";
@@ -65,7 +72,7 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final isIncomingOnly = bind.isIncomingOnly();
+    final isIncomingOnly = isStacked;
     startServiceWidget() => Offstage(
           offstage: !_svcStopped.value,
           child: InkWell(
@@ -126,14 +133,18 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
               ),
             ).marginSymmetric(horizontal: em),
             Container(
-              width: isIncomingOnly ? 226 : null,
+              width: widget.stacked
+                  ? 176
+                  : isIncomingOnly
+                      ? 226
+                      : null,
               child: _buildConnStatusMsg(),
             ),
             // stop
             if (!isIncomingOnly) startServiceWidget(),
             // ready && public
             // No need to show the guide if is custom client.
-            if (!isIncomingOnly) setupServerWidget(),
+            if (!isIncomingOnly && !bind.isCustomClient()) setupServerWidget(),
           ],
         );
 
@@ -303,26 +314,20 @@ class _ConnectionPageState extends State<ConnectionPage>
 
   @override
   Widget build(BuildContext context) {
-    final isOutgoingOnly = bind.isOutgoingOnly();
     return Column(
       children: [
+        _buildRemoteIDTextField(context),
+        const SizedBox(height: 12),
         Expanded(
-            child: Column(
-          children: [
-            Row(
-              children: [
-                Flexible(child: _buildRemoteIDTextField(context)),
-              ],
-            ).marginOnly(top: 22),
-            SizedBox(height: 12),
-            Divider().paddingOnly(right: 12),
-            Expanded(child: PeerTabPage()),
-          ],
-        ).paddingOnly(left: 12.0)),
-        if (!isOutgoingOnly) const Divider(height: 1),
-        if (!isOutgoingOnly) OnlineStatusWidget()
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 2, 0),
+            decoration: NorvexColors.cardDecoration(context),
+            child: PeerTabPage(),
+          ),
+        ),
       ],
-    );
+    ).paddingOnly(
+        left: bind.isOutgoingOnly() ? 12 : 0, top: 12, right: 12, bottom: 12);
   }
 
   /// Callback for the connect button.
@@ -379,15 +384,12 @@ class _ConnectionPageState extends State<ConnectionPage>
   /// Search for a peer.
   Widget _buildRemoteIDTextField(BuildContext context) {
     var w = Container(
-      width: 320 + 20 * 2,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
-      decoration: BoxDecoration(
-          borderRadius: const BorderRadius.all(Radius.circular(13)),
-          border: Border.all(color: Theme.of(context).colorScheme.background)),
+      padding: const EdgeInsets.all(16),
+      decoration: NorvexColors.cardDecoration(context),
       child: Ink(
         child: Column(
           children: [
-            getConnectionPageTitle(context, false).marginOnly(bottom: 15),
+            getConnectionPageTitle(context, false).marginOnly(bottom: 12),
             Row(
               children: [
                 Expanded(
@@ -455,15 +457,21 @@ class _ConnectionPageState extends State<ConnectionPage>
                           keyboardType: TextInputType.visiblePassword,
                           focusNode: fieldFocusNode,
                           style: const TextStyle(
-                            fontFamily: 'WorkSans',
-                            fontSize: 22,
+                            fontSize: 18,
                             height: 1.4,
                           ),
                           maxLines: 1,
                           cursorColor:
                               Theme.of(context).textTheme.titleLarge?.color,
                           decoration: InputDecoration(
-                              filled: false,
+                              fillColor:
+                                  Theme.of(context).scaffoldBackgroundColor,
+                              border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14)),
+                              enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide(
+                                      color: NorvexColors.line(context))),
                               counterText: '',
                               hintText: _idInputFocused.value
                                   ? null
@@ -548,19 +556,47 @@ class _ConnectionPageState extends State<ConnectionPage>
                     );
                   },
                 )),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 13.0),
-              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                const SizedBox(width: 10),
                 SizedBox(
-                  height: 28.0,
+                  height: 43,
                   child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                    ),
                     onPressed: () {
                       onConnect();
                     },
                     child: Text(translate("Connect")),
                   ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 12.0),
+              child: Row(children: [
+                Expanded(
+                  child: Wrap(spacing: 8, runSpacing: 8, children: [
+                    NorvexPill(
+                      icon: Icons.folder_outlined,
+                      label: translate('Transfer file'),
+                      onTap: () => onConnect(isFileTransfer: true),
+                    ),
+                    if (!isViewCameraMenuHidden())
+                      NorvexPill(
+                        icon: Icons.photo_camera_outlined,
+                        label: translate('View camera'),
+                        onTap: () => onConnect(isViewCamera: true),
+                      ),
+                    if (!isTerminalMenuHidden())
+                      NorvexPill(
+                        icon: Icons.terminal_rounded,
+                        label: translate('Terminal'),
+                        onTap: () => onConnect(isTerminal: true),
+                      ),
+                  ]),
                 ),
                 const SizedBox(width: 8),
                 Container(
@@ -662,7 +698,6 @@ class _ConnectionPageState extends State<ConnectionPage>
         ),
       ),
     );
-    return Container(
-        constraints: const BoxConstraints(maxWidth: 600), child: w);
+    return w;
   }
 }

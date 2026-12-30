@@ -20,6 +20,8 @@ import 'package:flutter_hbb/models/printer_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/shortcut_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
+import 'package:flutter_hbb/norvex/settings.dart';
+import 'package:flutter_hbb/norvex/style.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -28,17 +30,16 @@ import 'package:url_launcher/url_launcher_string.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
 
-const double _kTabWidth = 200;
-const double _kTabHeight = 42;
-const double _kCardFixedWidth = 540;
+const double _kTabWidth = 244;
+const double _kCardFixedWidth = 720;
 const double _kCardLeftMargin = 15;
 const double _kContentHMargin = 15;
 const double _kContentHSubMargin = _kContentHMargin + 33;
 const double _kCheckBoxLeftMargin = 10;
 const double _kRadioLeftMargin = 10;
-const double _kListViewBottomMargin = 15;
-const double _kTitleFontSize = 20;
-const double _kContentFontSize = 15;
+const double _kListViewBottomMargin = 12;
+const double _kTitleFontSize = 16;
+const double _kContentFontSize = 14;
 const Color _accentColor = MyTheme.accent;
 const String _kSettingPageControllerTag = 'settingPageController';
 const String _kSettingPageTabKeyTag = 'settingPageTabKey';
@@ -277,11 +278,13 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget build(BuildContext context) {
     super.build(context);
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
-      body: _buildBlock(
+      body: NorvexSettingsTheme(
+          child: _buildBlock(
         children: <Widget>[
-          SizedBox(
-            width: _kTabWidth,
+          Container(
+            width: _kTabWidth - 24,
+            margin: const EdgeInsets.all(12),
+            decoration: NorvexColors.cardDecoration(context),
             child: Column(
               children: [
                 _header(context),
@@ -289,7 +292,6 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
               ],
             ),
           ),
-          const VerticalDivider(width: 1),
           Expanded(
             child: Container(
               color: Theme.of(context).scaffoldBackgroundColor,
@@ -301,7 +303,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             ),
           )
         ],
-      ),
+      )),
     );
   }
 
@@ -310,9 +312,8 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
       translate('Settings'),
       textAlign: TextAlign.left,
       style: const TextStyle(
-        color: _accentColor,
         fontSize: _kTitleFontSize,
-        fontWeight: FontWeight.w400,
+        fontWeight: FontWeight.w500,
       ),
     );
     return Row(
@@ -335,10 +336,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             ),
           ).marginOnly(left: 20),
         if (!isWeb)
-          SizedBox(
-            height: 62,
-            child: settingsText,
-          ).marginOnly(left: 20, top: 10),
+          settingsText.marginOnly(left: 20, top: 16, bottom: 14),
         const Spacer(),
       ],
     );
@@ -355,40 +353,20 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget _listItem({required _TabInfo tab}) {
     return Obx(() {
       bool selected = tab.key == selectedTab.value;
-      return SizedBox(
-        width: _kTabWidth,
-        height: _kTabHeight,
-        child: InkWell(
-          onTap: () {
-            if (selectedTab.value != tab.key) {
-              int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
-              if (index == -1) {
-                return;
-              }
-              controller.jumpToPage(index);
+      return NorvexSettingsMenuItem(
+        icon: selected ? tab.selected : tab.unselected,
+        label: translate(tab.label),
+        selected: selected,
+        onTap: () {
+          if (selectedTab.value != tab.key) {
+            int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
+            if (index == -1) {
+              return;
             }
-            selectedTab.value = tab.key;
-          },
-          child: Row(children: [
-            Container(
-              width: 4,
-              height: _kTabHeight * 0.7,
-              color: selected ? _accentColor : null,
-            ),
-            Icon(
-              selected ? tab.selected : tab.unselected,
-              color: selected ? _accentColor : null,
-              size: 20,
-            ).marginOnly(left: 13, right: 10),
-            Text(
-              translate(tab.label),
-              style: TextStyle(
-                  color: selected ? _accentColor : null,
-                  fontWeight: FontWeight.w400,
-                  fontSize: _kContentFontSize),
-            ),
-          ]),
-        ),
+            controller.jumpToPage(index);
+          }
+          selectedTab.value = tab.key;
+        },
       );
     });
   }
@@ -414,6 +392,7 @@ class _GeneralState extends State<_General> {
     final scrollController = ScrollController();
     return ListView(
       controller: scrollController,
+      padding: const EdgeInsets.only(bottom: _kListViewBottomMargin),
       children: [
         if (!isWeb) service(),
         theme(),
@@ -425,7 +404,7 @@ class _GeneralState extends State<_General> {
         other(),
         if (!bind.isIncomingOnly()) keyboardShortcuts(),
       ],
-    ).marginOnly(bottom: _kListViewBottomMargin);
+    );
   }
 
   Widget keyboardShortcuts() {
@@ -552,6 +531,12 @@ class _GeneralState extends State<_General> {
       if (!isWeb && !outgoingOnly)
         _OptionCheckBox(context, 'Adaptive bitrate', kOptionEnableAbr),
       if (!isWeb) wallpaper(),
+      if (isWindows && !bind.isOutgoingOnly())
+        _OptionCheckBox(
+          context,
+          'Share my wallpaper with whoever connects',
+          kOptionEnableShareWallpaper,
+        ),
       if (!isWeb && !incomingOnly) ...[
         _OptionCheckBox(
           context,
@@ -601,7 +586,7 @@ class _GeneralState extends State<_General> {
             ),
           ),
       ],
-      if (!isWeb && !bind.isCustomClient())
+      if (!isWeb)
         _OptionCheckBox(
           context,
           'Check for software update on startup',
@@ -1036,6 +1021,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
     super.build(context);
     return SingleChildScrollView(
         controller: scrollController,
+        padding: const EdgeInsets.only(bottom: _kListViewBottomMargin),
         child: Column(
           children: [
             _lock(locked, 'Unlock Security Settings', () {
@@ -1054,7 +1040,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               ]),
             ),
           ],
-        )).marginOnly(bottom: _kListViewBottomMargin);
+        ));
   }
 
   Widget tfa() {
@@ -1823,7 +1809,10 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return ListView(controller: scrollController, children: [
+    return ListView(
+        controller: scrollController,
+        padding: const EdgeInsets.only(bottom: _kListViewBottomMargin),
+        children: [
       _lock(locked, 'Unlock Network Settings', () {
         locked = false;
         setState(() => {});
@@ -1834,7 +1823,7 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
           network(context),
         ]),
       ),
-    ]).marginOnly(bottom: _kListViewBottomMargin);
+    ]);
   }
 
   Widget network(BuildContext context) {
@@ -2033,7 +2022,10 @@ class _DisplayState extends State<_Display> {
   @override
   Widget build(BuildContext context) {
     final scrollController = ScrollController();
-    return ListView(controller: scrollController, children: [
+    return ListView(
+        controller: scrollController,
+        padding: const EdgeInsets.only(bottom: _kListViewBottomMargin),
+        children: [
       viewStyle(context),
       scrollStyle(context),
       imageQuality(context),
@@ -2042,7 +2034,7 @@ class _DisplayState extends State<_Display> {
       if (shouldShowKeyboardModeSetting()) keyboardMode(),
       if (!isWeb) privacyModeImpl(context),
       other(context),
-    ]).marginOnly(bottom: _kListViewBottomMargin);
+    ]);
   }
 
   Widget viewStyle(BuildContext context) {
@@ -2330,10 +2322,11 @@ class _AccountState extends State<_Account> {
     final scrollController = ScrollController();
     return ListView(
       controller: scrollController,
+      padding: const EdgeInsets.only(bottom: _kListViewBottomMargin),
       children: [
         _Card(title: 'Account', children: [accountAction(), useInfo()]),
       ],
-    ).marginOnly(bottom: _kListViewBottomMargin);
+    );
   }
 
   Widget accountAction() {
@@ -2472,10 +2465,13 @@ class __PrinterState extends State<_Printer> {
   @override
   Widget build(BuildContext context) {
     final scrollController = ScrollController();
-    return ListView(controller: scrollController, children: [
+    return ListView(
+        controller: scrollController,
+        padding: const EdgeInsets.only(bottom: _kListViewBottomMargin),
+        children: [
       outgoing(context),
       incoming(context),
-    ]).marginOnly(bottom: _kListViewBottomMargin);
+    ]);
   }
 
   Widget outgoing(BuildContext context) {
@@ -2671,16 +2667,25 @@ class _AboutState extends State<_About> {
                   ).marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () {
-                    launchUrlString('https://rustdesk.com');
+                    launchUrlString(kNorvexSourceUrl);
                   },
                   child: Text(
                     translate('Website'),
                     style: linkStyle,
                   ).marginSymmetric(vertical: 4.0)),
+              // The licence (AGPL-3.0) asks to say whose work this is made from.
+              InkWell(
+                  onTap: () {
+                    launchUrlString('https://github.com/rustdesk/rustdesk');
+                  },
+                  child: Text(
+                    translate('powered_by_me'),
+                    style: linkStyle,
+                  ).marginSymmetric(vertical: 4.0)),
               Container(
-                decoration: const BoxDecoration(color: Color(0xFF2c8cff)),
-                padding:
-                    const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
+                decoration: NorvexColors.cardDecoration(context,
+                    color: NorvexColors.notice(context)),
+                padding: const EdgeInsets.all(16),
                 child: SelectionArea(
                     child: Row(
                   children: [
@@ -2689,14 +2694,15 @@ class _AboutState extends State<_About> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n$license',
-                            style: const TextStyle(color: Colors.white),
+                            '$kNorvexDisplayName © ${DateTime.now().toString().substring(0, 4)} Norvex\nRustDesk © Purslane Tech Pte. Ltd.\n$license',
+                            style: TextStyle(
+                                color: NorvexColors.onNotice(context)),
                           ),
                           Text(
                             translate('Slogan_tip'),
                             style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white),
+                                fontWeight: FontWeight.w500,
+                                color: NorvexColors.onNotice(context)),
                           )
                         ],
                       ),
@@ -2727,6 +2733,10 @@ Widget _Card(
         child: SizedBox(
           width: _kCardFixedWidth,
           child: Card(
+            elevation: 0,
+            margin: const EdgeInsets.only(top: 12, right: 12),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(NorvexColors.cardRadius)),
             child: Column(
               children: [
                 Row(
@@ -2737,16 +2747,17 @@ Widget _Card(
                       textAlign: TextAlign.start,
                       style: const TextStyle(
                         fontSize: _kTitleFontSize,
+                        fontWeight: FontWeight.w500,
                       ),
                     )),
                     ...?title_suffix
                   ],
-                ).marginOnly(left: _kContentHMargin, top: 10, bottom: 10),
+                ).marginOnly(left: _kContentHMargin, top: 14, bottom: 8),
                 ...children
                     .map((e) => e.marginOnly(top: 4, right: _kContentHMargin)),
               ],
-            ).marginOnly(bottom: 10),
-          ).marginOnly(left: _kCardLeftMargin, top: 15),
+            ).marginOnly(bottom: 14),
+          ),
         ),
       ),
     ],
@@ -3108,6 +3119,9 @@ Widget _lock(
             child: SizedBox(
               width: _kCardFixedWidth,
               child: Card(
+                color: Colors.transparent,
+                elevation: 0,
+                margin: const EdgeInsets.only(top: 12, right: 12),
                 child: ElevatedButton(
                   child: SizedBox(
                       height: 25,
@@ -3131,9 +3145,9 @@ Widget _lock(
                       checkUnlockPinDialog(unlockPin, onUnlock);
                     }
                   },
-                ).marginSymmetric(horizontal: 2, vertical: 4),
-              ).marginOnly(left: _kCardLeftMargin),
-            ).marginOnly(top: 10),
+                ),
+              ),
+            ),
           ),
         ],
       ));

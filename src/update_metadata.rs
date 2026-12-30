@@ -27,14 +27,32 @@ const METADATA_SCHEMA_VERSION: u32 = 1;
 const SIGNATURE_SCHEMA_VERSION: u32 = 1;
 const SIGNATURE_ALGORITHM: &str = "ed25519";
 
+// Norvex Desk's own key, written here by tools/norvex/make_key.py. All zeros: not made yet.
 const TRUSTED_UPDATE_KEYS: &[TrustedUpdateKey] = &[TrustedUpdateKey {
-    key_id: "2026-ed25519-main",
+    key_id: "norvex-ed25519-1",
     algorithm: SIGNATURE_ALGORITHM,
     public_key: [
-        52, 214, 32, 65, 191, 134, 137, 75, 157, 74, 67, 221, 150, 161, 118, 215, 218, 35, 236,
-        156, 127, 120, 133, 156, 197, 141, 37, 22, 47, 106, 181, 177,
+        206, 187, 229, 159, 178, 112, 224, 131, 185, 217, 49, 19, 188, 163, 199, 245,
+        92, 176, 39, 57, 125, 216, 121, 159, 38, 9, 34, 35, 69, 39, 171, 218,
     ],
 }];
+
+// A copy with the updater on and no key could never be updated: it is not built.
+const _: () = assert!(
+    !crate::norvex::UPDATES || has_key(&TRUSTED_UPDATE_KEYS[0].public_key),
+    "the updater is on and has no key: run tools/norvex/make_key.py"
+);
+
+const fn has_key(key: &[u8; 32]) -> bool {
+    let mut i = 0;
+    while i < key.len() {
+        if key[i] != 0 {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
 
 #[derive(Deserialize)]
 struct UpdateMetadata {
@@ -196,6 +214,9 @@ fn verify_metadata_signature(
     signature: &Signature,
     trusted_key: &TrustedUpdateKey,
 ) -> ResultType<()> {
+    if !has_key(&trusted_key.public_key) {
+        return Err(anyhow!("this build has no update key"));
+    }
     init_sodiumoxide()?;
     let mut signed_bytes =
         Vec::with_capacity(UPDATE_METADATA_SIGNATURE_CONTEXT.len() + metadata_bytes.len());

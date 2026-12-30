@@ -162,7 +162,7 @@ pub fn core_main() -> Option<CoreMainAction> {
     }
     if args.len() > 0 {
         if args[0] == "--version" {
-            println!("{}", crate::VERSION);
+            println!("{}", crate::norvex::VERSION);
             return None;
         } else if args[0] == "--build-date" {
             println!("{}", crate::BUILD_DATE);
@@ -251,6 +251,9 @@ pub fn core_main() -> Option<CoreMainAction> {
                     log::error!("Failed to uninstall: {}", err);
                 }
                 return None;
+            } else if args[0] == crate::norvex::update_splash::ARG {
+                crate::norvex::update_splash::run(args.get(1).map(|pid| pid.as_str()));
+                return None;
             } else if args[0] == "--update" {
                 // The elevated updater cannot delete its running verified copy.
                 if let Err(err) = platform::schedule_current_verified_update_file_cleanup() {
@@ -259,6 +262,7 @@ pub fn core_main() -> Option<CoreMainAction> {
                 if config::is_disable_installation() {
                     return None;
                 }
+                crate::norvex::update_splash::launch();
 
                 let text = match crate::platform::prepare_custom_client_update() {
                     Err(e) => {

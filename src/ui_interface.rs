@@ -811,12 +811,13 @@ pub fn get_new_version() -> String {
         .rsplit('/')
         .next()
         .unwrap_or("")
+        .trim_start_matches(crate::norvex::TAG_PREFIX)
         .to_owned()
 }
 
 #[inline]
 pub fn get_version() -> String {
-    crate::VERSION.to_owned()
+    crate::norvex::VERSION.to_owned()
 }
 
 #[cfg(any(target_os = "android", target_os = "ios", feature = "flutter"))]

@@ -17,6 +17,8 @@ import 'package:flutter_hbb/models/peer_model.dart';
 
 import 'package:flutter_hbb/models/peer_tab_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
+import 'package:flutter_hbb/norvex/peers.dart';
+import 'package:flutter_hbb/norvex/style.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
@@ -120,8 +122,9 @@ class _PeerTabPageState extends State<PeerTabPage>
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
-                        child: visibleContextMenuListener(
-                            _createSwitchBar(context))),
+                        child: visibleContextMenuListener(LayoutBuilder(
+                            builder: (context, constraints) => _createSwitchBar(
+                                context, constraints.maxWidth)))),
                     if (stateGlobal.isPortrait.isTrue)
                       ..._portraitRightActions(context)
                     else
@@ -135,28 +138,22 @@ class _PeerTabPageState extends State<PeerTabPage>
     );
   }
 
-  Widget _createSwitchBar(BuildContext context) {
+  Widget _createSwitchBar(BuildContext context, double width) {
     final model = Provider.of<PeerTabModel>(context);
+    final tabs = model.visibleEnabledOrderedIndexs;
+    final named = stateGlobal.isPortrait.isTrue
+        ? const <int>{}
+        : norvexNamedTabs(
+            context, width, tabs, model.currentTab, model.tabTooltip);
     var counter = -1;
     return ReorderableListView(
         buildDefaultDragHandles: false,
         onReorder: model.reorder,
         scrollDirection: Axis.horizontal,
         physics: NeverScrollableScrollPhysics(),
-        children: model.visibleEnabledOrderedIndexs.map((t) {
+        children: tabs.map((t) {
           final selected = model.currentTab == t;
-          final color = selected
-              ? MyTheme.tabbar(context).selectedTextColor
-              : MyTheme.tabbar(context).unSelectedTextColor
-            ?..withOpacity(0.5);
           final hover = false.obs;
-          final deco = BoxDecoration(
-              color: Theme.of(context).colorScheme.background,
-              borderRadius: BorderRadius.circular(6));
-          final decoBorder = BoxDecoration(
-              border: Border(
-            bottom: BorderSide(width: 2, color: color!),
-          ));
           counter += 1;
           return ReorderableDragStartListener(
               key: ValueKey(t),
@@ -166,13 +163,12 @@ class _PeerTabPageState extends State<PeerTabPage>
                     message: model.tabTooltip(t),
                     onTriggered: isMobile ? mobileShowTabVisibilityMenu : null,
                     child: InkWell(
-                      child: Container(
-                        decoration: (hover.value
-                            ? (selected ? decoBorder : deco)
-                            : (selected ? decoBorder : null)),
-                        child: Icon(model.tabIcon(t), color: color)
-                            .paddingSymmetric(horizontal: 4),
-                      ).paddingSymmetric(horizontal: 4),
+                      child: NorvexPeerTab(
+                        icon: model.tabIcon(t),
+                        name: named.contains(t) ? model.tabTooltip(t) : null,
+                        selected: selected,
+                        hovered: hover.value,
+                      ),
                       onTap: isOptionFixed(kOptionPeerTabIndex)
                           ? null
                           : () async {
@@ -725,7 +721,7 @@ class _PeerSearchBarState extends State<PeerSearchBar> {
     return Obx(() => Container(
           width: stateGlobal.isPortrait.isTrue ? 120 : 140,
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.background,
+            color: NorvexColors.raised(context),
             borderRadius: BorderRadius.circular(6),
           ),
           child: Row(
@@ -1036,7 +1032,7 @@ Widget _hoverAction(
     EdgeInsetsGeometry padding = const EdgeInsets.all(4.0)}) {
   final hover = false.obs;
   final deco = BoxDecoration(
-    color: Theme.of(context).colorScheme.background,
+    color: NorvexColors.raised(context),
     borderRadius: BorderRadius.circular(6),
   );
   return Tooltip(

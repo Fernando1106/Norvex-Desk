@@ -16,6 +16,10 @@ cert.pfx
 *.bak
 *png
 *svg
+!/flutter/assets/icon.png
+!/flutter/assets/2.0x/icon.png
+!/flutter/assets/norvex_logo.png
+!/res/norvex/*.png
 *jpg
 sciter.dll
 **pdb

@@ -834,5 +834,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Enable Unicode input", "Unicode-Eingabe aktivieren"),
         ("unicode-input-tip", "Unicode-Text erfassen, der von Werkzeugen wie KeePassXC Auto-Type gesendet wird. Erfordert Eingabequelle 1."),
         ("Remote terminal access requires an active desktop session", "Der Fernzugriff auf das Terminal erfordert eine aktive Desktop-Sitzung"),
+        ("Copy", "Kopieren"),
+        ("norvex_install_tip", "Damit auch Fenster gesteuert werden können, die Administratorrechte anfordern."),
+        ("Share my wallpaper with whoever connects", "Mein Hintergrundbild mit verbundenen Personen teilen"),
     ].iter().cloned().collect();
 }

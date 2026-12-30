@@ -1880,6 +1880,8 @@ pub fn main_device_name(name: String) {
 
 pub fn main_remove_peer(id: String) {
     PeerConfig::remove(&id);
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    crate::norvex::wallpaper::remove(&id);
 }
 
 pub fn main_has_hwcodec() -> SyncReturn<bool> {
@@ -2755,6 +2757,10 @@ pub fn main_get_printer_names() -> SyncReturn<String> {
 }
 
 pub fn main_get_common(key: String) -> String {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    if let Some(id) = key.strip_prefix("norvex-wallpaper-") {
+        return crate::norvex::wallpaper::picture_of(id);
+    }
     if key == "is-printer-installed" {
         #[cfg(target_os = "windows")]
         {

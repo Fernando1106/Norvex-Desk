@@ -85,6 +85,7 @@ static CONTROLLING_SESSION_COUNT: AtomicUsize = AtomicUsize::new(0);
 pub const INITIAL_CHECK_DELAY: Duration = Duration::from_secs(30);
 
 /// One full day — default interval between update checks.
+#[cfg(target_os = "macos")]
 pub const DUR_ONE_DAY: Duration = Duration::from_secs(60 * 60 * 24);
 
 /// Minimum interval between consecutive update checks (10 minutes).
@@ -159,7 +160,7 @@ fn start_auto_update_check_(rx_msg: Receiver<UpdateMsg>) {
     }
 
     let mut last_check_time = Instant::now();
-    let mut check_interval = DUR_ONE_DAY;
+    let mut check_interval = crate::norvex::UPDATE_INTERVAL;
     loop {
         let recv_res = rx_msg.recv_timeout(check_interval);
         match &recv_res {
@@ -178,7 +179,7 @@ fn start_auto_update_check_(rx_msg: Receiver<UpdateMsg>) {
                     check_interval = RETRY_INTERVAL;
                 } else {
                     last_check_time = Instant::now();
-                    check_interval = DUR_ONE_DAY;
+                    check_interval = crate::norvex::UPDATE_INTERVAL;
                 }
             }
             Ok(UpdateMsg::Exit) => break,
@@ -187,6 +188,9 @@ fn start_auto_update_check_(rx_msg: Receiver<UpdateMsg>) {
 }
 
 fn check_update(manually: bool) -> ResultType<()> {
+    if !crate::norvex::UPDATES {
+        return Ok(());
+    }
     // On macOS, auto-update is handled by check_update_as_root() in the service process.
     // The shared check_update() path is only used for manual update checks from the GUI.
     #[cfg(target_os = "macos")]
