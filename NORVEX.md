@@ -26,6 +26,9 @@ Lo propio está en `src/norvex.rs`, `src/norvex/` y `flutter/lib/norvex/`; el re
   principal, `peers.dart` las pestañas y las tarjetas de equipos, `settings.dart` Ajustes, `toolbar.dart` la barra de una
   conexión); los colores base, en `MyTheme` (`flutter/lib/common.dart`). La
   letra es Rubik (`flutter/assets/Rubik-*.ttf`, licencia OFL).
+- **Iniciar sesión**: si el servidor público rechaza la conexión por no tener cuenta, sale `flutter/lib/norvex/login_required.dart` en
+  vez de su texto en inglés. Lo reconoce por las palabras «log in»: si las cambian, volverá a verse el suyo.
+- **Buscar actualizaciones**: el botón de *Ajustes > Acerca de* es `flutter/lib/norvex/update_button.dart`.
 - **Actualizar**: el cuadro de descarga es `flutter/lib/norvex/update.dart`. Mientras se instala sale la misma ventana animada que en
   Norvex y Norvex Files (`src/norvex/update_splash.rs`), solo si alguien ha pulsado «Actualizar»: las automáticas son silenciosas. Sus
   partes fijas salen de `python tools/norvex/make_splash.py`, que hay que repetir si cambia el logo.

@@ -1,7 +1,7 @@
 //! What makes this edition Norvex Desk and not RustDesk: name, version, server and updates. It is all kept here, so that taking a
 //! new version of the original touches as little code as possible.
 
-use hbb_common::{bail, config, ResultType};
+use hbb_common::{bail, config, log, ResultType};
 use std::time::Duration;
 
 #[cfg(windows)]
@@ -90,6 +90,21 @@ pub fn apply() {
 /// GitHub answers this address with a redirect to the page of the latest release (betas and drafts are left out).
 pub fn latest_release_url() -> String {
     format!("{RELEASES}/releases/latest")
+}
+
+/// For the button in Settings: the page of the new version, nothing if there is none, or `error:` and why. It waits for the network.
+/// Unlike the automatic checks it also works in a copy built by hand, as it is the user who asks.
+pub fn check_for_update() -> String {
+    match crate::common::do_check_software_update() {
+        Ok(()) => crate::common::SOFTWARE_UPDATE_URL
+            .lock()
+            .unwrap()
+            .clone(),
+        Err(err) => {
+            log::error!("Could not check for updates: {err}");
+            format!("error:{err}")
+        }
+    }
 }
 
 /// Where the files of a release are, with the final slash.

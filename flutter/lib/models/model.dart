@@ -23,6 +23,7 @@ import 'package:flutter_hbb/models/printer_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/shortcut_model.dart';
 import 'package:flutter_hbb/models/user_model.dart';
+import 'package:flutter_hbb/norvex/login_required.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:flutter_hbb/models/desktop_render_texture.dart';
 import 'package:flutter_hbb/models/terminal_model.dart';
@@ -969,6 +970,9 @@ class FfiModel with ChangeNotifier {
       final hasRetry = evt['hasRetry'] == 'true';
       showPrivacyFailedDialog(
           sessionId, type, title, text, link, hasRetry, dialogManager);
+    } else if (norvexNeedsLogin(title, text)) {
+      showNorvexLoginRequired(
+          dialogManager, () => reconnect(dialogManager, sessionId, false));
     } else {
       var hasRetry = evt['hasRetry'] == 'true';
       if (!hasRetry) {

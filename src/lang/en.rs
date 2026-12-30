@@ -297,5 +297,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("login-wayland-drm-tip", "To access the Wayland login screen, try DRM screen capture or switch it to X11."),
         ("unicode-input-tip", "Capture Unicode text sent by tools such as KeePassXC Auto-Type. Requires input source 1."),
         ("norvex_install_tip", "So that the windows that ask for administrator permission can be controlled too."),
+        ("norvex_login_tip", "The free server asks whoever connects for a Google, GitHub or Microsoft account. It costs nothing, and the other computer does not need it."),
     ].iter().cloned().collect();
 }

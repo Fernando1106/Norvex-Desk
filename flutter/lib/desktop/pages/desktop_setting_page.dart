@@ -22,6 +22,7 @@ import 'package:flutter_hbb/models/shortcut_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:flutter_hbb/norvex/settings.dart';
 import 'package:flutter_hbb/norvex/style.dart';
+import 'package:flutter_hbb/norvex/update_button.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -2651,6 +2652,8 @@ class _AboutState extends State<_About> {
               SelectionArea(
                   child: Text('${translate('Build Date')}: $buildDate')
                       .marginSymmetric(vertical: 4.0)),
+              if (!isWeb)
+                const NorvexUpdateButton().marginSymmetric(vertical: 8.0),
               if (!isWeb)
                 SelectionArea(
                     child: Text('${translate('Fingerprint')}: $fingerprint')

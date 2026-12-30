@@ -837,5 +837,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Copy", "Copia"),
         ("norvex_install_tip", "Perquè també es puguin controlar les finestres que demanen permís d'administrador."),
         ("Share my wallpaper with whoever connects", "Comparteix el meu fons de pantalla amb qui es connecti"),
+        ("Log in to connect", ""),
+        ("norvex_login_tip", ""),
+        ("Check for updates", ""),
+        ("Checking for updates...", ""),
+        ("You have the latest version", ""),
+        ("New version available", ""),
+        ("Could not check for updates", ""),
     ].iter().cloned().collect();
 }
