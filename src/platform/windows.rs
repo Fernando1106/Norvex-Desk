@@ -700,7 +700,11 @@ async fn run_service(_arguments: Vec<OsString>) -> ResultType<()> {
     let mut h_process = launch_server(session_id, true).await.unwrap_or(NULL);
     let mut incoming = ipc::new_listener(crate::POSTFIX_SERVICE).await?;
     let mut stored_usid = None;
+    let mut program = crate::norvex::autostart::ProgramWatch::new();
     loop {
+        if program.is_over() {
+            break;
+        }
         let sids: Vec<_> = get_available_sessions(false)
             .iter()
             .map(|e| e.sid)
@@ -1809,6 +1813,7 @@ copy /Y \"{tmp_path}\\{app_name} Tray.lnk\" \"%PROGRAMDATA%\\Microsoft\\Windows\
         &exe,
         true,
     )?;
+    let after_install = after_install + &crate::norvex::autostart::commands_to_keep();
     // Remember to check if `update_me` need to be changed if changing the `cmds`.
     // No need to merge the existing dup code, because the code in these two functions are too critical.
     // New code should be written in a common function.
@@ -1870,6 +1875,10 @@ pub fn run_after_install() -> ResultType<()> {
         true,
         "after_install",
     )
+}
+
+pub(crate) fn run_elevated(commands: String, tip: &str) -> ResultType<()> {
+    run_cmds(commands, false, tip)
 }
 
 pub fn run_before_uninstall() -> ResultType<()> {

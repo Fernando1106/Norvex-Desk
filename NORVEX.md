@@ -28,6 +28,8 @@ Lo propio está en `src/norvex.rs`, `src/norvex/` y `flutter/lib/norvex/`; el re
   letra es Rubik (`flutter/assets/Rubik-*.ttf`, licencia OFL).
 - **Iniciar sesión**: si el servidor público rechaza la conexión por no tener cuenta, sale `flutter/lib/norvex/login_required.dart` en
   vez de su texto en inglés. Lo reconoce por las palabras «log in»: si las cambian, volverá a verse el suyo.
+- **Iniciar con Windows** (`src/norvex/autostart.rs`): con el interruptor quitado, el servicio queda en arranque manual. Lo inicia el
+  programa al abrirse (al quitarlo se da permiso para ello a quien use el equipo) y se para solo unos segundos después de cerrarlo.
 - **Buscar actualizaciones**: el botón de *Ajustes > Acerca de* es `flutter/lib/norvex/update_button.dart`.
 - **Actualizar**: el cuadro de descarga es `flutter/lib/norvex/update.dart`. Mientras se instala sale la misma ventana animada que en
   Norvex y Norvex Files (`src/norvex/update_splash.rs`), solo si alguien ha pulsado «Actualizar»: las automáticas son silenciosas. Sus

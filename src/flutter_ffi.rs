@@ -2808,6 +2808,11 @@ pub fn main_get_common(key: String) -> String {
         return ui_interface::is_permanent_password_set().to_string();
     } else if key == "local-permanent-password-set" {
         return ui_interface::is_local_permanent_password_set().to_string();
+    } else if key == "norvex-autostart" {
+        #[cfg(windows)]
+        return crate::norvex::autostart::state();
+        #[cfg(not(windows))]
+        return String::new();
     } else if key == "norvex-check-update" {
         return crate::norvex::check_for_update();
     } else {
@@ -2878,6 +2883,11 @@ fn verified_update_artifact_for_release_page_url(
 }
 
 pub fn main_set_common(_key: String, _value: String) {
+    #[cfg(windows)]
+    if _key == "norvex-autostart" {
+        hbb_common::allow_err!(crate::norvex::autostart::set(_value == "Y"));
+        return;
+    }
     #[cfg(target_os = "windows")]
     if _key == "install-printer" && crate::platform::is_win_10_or_greater() {
         std::thread::spawn(move || {

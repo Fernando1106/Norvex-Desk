@@ -17,6 +17,11 @@ pub fn start_tray() {
         }
     }
 
+    #[cfg(windows)]
+    if crate::norvex::autostart::is_tray_unneeded() {
+        return;
+    }
+
     #[cfg(target_os = "linux")]
     crate::server::check_zombie();
 
@@ -134,6 +139,8 @@ fn make_tray() -> hbb_common::ResultType<()> {
         start_query_session_count(ipc_sender.clone());
     });
     #[cfg(windows)]
+    crate::norvex::autostart::watch_tray();
+    #[cfg(windows)]
     let mut last_click = std::time::Instant::now();
     #[cfg(target_os = "macos")]
     {
@@ -144,6 +151,12 @@ fn make_tray() -> hbb_common::ResultType<()> {
         *control_flow = ControlFlow::WaitUntil(
             std::time::Instant::now() + std::time::Duration::from_millis(100),
         );
+        #[cfg(windows)]
+        if crate::norvex::autostart::is_tray_over() {
+            _tray_icon.lock().unwrap().take();
+            *control_flow = ControlFlow::Exit;
+            return;
+        }
 
         if let tao::event::Event::NewEvents(tao::event::StartCause::Init) = event {
             // for fixing https://github.com/rustdesk/rustdesk/discussions/10210#discussioncomment-14600745

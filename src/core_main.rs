@@ -105,6 +105,10 @@ pub fn core_main() -> Option<CoreMainAction> {
         }
         i += 1;
     }
+    #[cfg(windows)]
+    if _is_flutter_invoke_new_connection || !args.iter().any(|arg| arg.starts_with("--")) {
+        crate::norvex::autostart::start_service();
+    }
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     if args.is_empty() {
         #[cfg(target_os = "linux")]

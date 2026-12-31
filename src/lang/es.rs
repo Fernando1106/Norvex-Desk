@@ -844,5 +844,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("You have the latest version", "Tienes la última versión"),
         ("New version available", "Hay una versión nueva"),
         ("Could not check for updates", "No se ha podido comprobar. Revisa tu conexión."),
+        ("Start with Windows", "Iniciar con Windows"),
+        ("norvex_autostart_tip", "Si lo quitas, solo se podrá entrar en este equipo mientras tengas el programa abierto."),
     ].iter().cloned().collect();
 }

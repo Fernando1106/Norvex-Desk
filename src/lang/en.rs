@@ -298,5 +298,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("unicode-input-tip", "Capture Unicode text sent by tools such as KeePassXC Auto-Type. Requires input source 1."),
         ("norvex_install_tip", "So that the windows that ask for administrator permission can be controlled too."),
         ("norvex_login_tip", "The free server asks whoever connects for a Google, GitHub or Microsoft account. It costs nothing, and the other computer does not need it."),
+        ("norvex_autostart_tip", "If you turn it off, this computer can only be reached while the program is open."),
     ].iter().cloned().collect();
 }

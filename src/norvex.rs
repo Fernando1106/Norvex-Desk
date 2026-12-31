@@ -5,6 +5,8 @@ use hbb_common::{bail, config, log, ResultType};
 use std::time::Duration;
 
 #[cfg(windows)]
+pub mod autostart;
+#[cfg(windows)]
 pub mod update_splash;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod wallpaper;

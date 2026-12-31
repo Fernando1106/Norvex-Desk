@@ -42,6 +42,7 @@ const double _kListViewBottomMargin = 12;
 const double _kTitleFontSize = 16;
 const double _kContentFontSize = 14;
 const Color _accentColor = MyTheme.accent;
+const String _kNorvexAutostart = 'norvex-autostart';
 const String _kSettingPageControllerTag = 'settingPageController';
 const String _kSettingPageTabKeyTag = 'settingPageTabKey';
 
@@ -496,7 +497,19 @@ class _GeneralState extends State<_General> {
               serviceBtnEnabled.value = true;
             });
           }();
-        }, enabled: serviceBtnEnabled.value)
+        }, enabled: serviceBtnEnabled.value),
+        if (!serviceStop.value &&
+            bind.mainGetCommonSync(key: _kNorvexAutostart).isNotEmpty)
+          _OptionCheckBox(
+            context,
+            'Start with Windows',
+            _kNorvexAutostart,
+            optGetter: () =>
+                bind.mainGetCommonSync(key: _kNorvexAutostart) == 'Y',
+            optSetter: (key, value) =>
+                bind.mainSetCommon(key: key, value: value ? 'Y' : 'N'),
+            trailing: const InfoTooltipIcon(tipKey: 'norvex_autostart_tip'),
+          )
       ]);
     });
   }
